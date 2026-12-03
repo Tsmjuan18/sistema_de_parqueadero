@@ -4,7 +4,6 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Locale;
 
-import parqueadero.modelo.Bicicleta;
 import parqueadero.modelo.Cliente;
 import parqueadero.modelo.ClienteMensualidad;
 import parqueadero.modelo.Registro;
@@ -31,30 +30,9 @@ public class ParqueaderoService {
     private int consecutivoNequi = 1000;
 
     public void registrarEntrada(Vehiculo vehiculo, Cliente cliente, LocalDateTime hora) {
-        String identificador;
-        if (vehiculo instanceof Bicicleta) {
-            identificador = ((Bicicleta) vehiculo).getCodigoFicha();
-        } else {
-            identificador = vehiculo.getPlaca();
-        }
+        String identificador = vehiculo.getIdentificador();
 
-        int cupos;
-        switch (vehiculo.getTipo()) {
-            case "CARRO":
-                cupos = 2;
-                break;
-            case "MOTO":
-                cupos = 3;
-                break;
-            case "BICICLETA":
-                cupos = 5;
-                break;
-            default:
-                System.out.println("Tipo de vehiculo no soportado: " + vehiculo.getTipo());
-                return;
-        }
-
-        if (repositorio.contarActivosPorTipo(vehiculo.getTipo()) >= cupos) {
+        if (repositorio.contarActivosPorTipo(vehiculo.getTipo()) >= vehiculo.getCupos()) {
             System.out.println("No hay cupo para " + vehiculo.getTipo() + " (" + identificador + ")");
             System.out.println();
             return;
@@ -63,6 +41,7 @@ public class ParqueaderoService {
         Registro registro = new Registro();
         registro.identificador = identificador;
         registro.tipo = vehiculo.getTipo();
+        registro.vehiculo = vehiculo;
         registro.cliente = cliente;
         registro.horaEntrada = hora;
         registro.activo = true;
@@ -85,16 +64,7 @@ public class ParqueaderoService {
             horas = horas + 1;
         }
 
-        double valor;
-        if (registro.tipo.equals("CARRO")) {
-            valor = horas * 4000;
-        } else if (registro.tipo.equals("MOTO")) {
-            valor = horas * 2000;
-        } else if (registro.tipo.equals("BICICLETA")) {
-            valor = horas * 500;
-        } else {
-            valor = 0;
-        }
+        double valor = registro.vehiculo.calcularValorBase(horas);
 
         if (registro.cliente.isEstudiante()) {
             valor = valor - (valor * 0.10);

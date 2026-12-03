@@ -5,13 +5,23 @@ public class Bicicleta extends Vehiculo {
     private String codigoFicha;
 
     public Bicicleta(String codigoFicha) {
-        super(null, "BICICLETA");
+        super("BICICLETA");
         this.codigoFicha = codigoFicha;
     }
 
     @Override
-    public String getPlaca() {
-        throw new UnsupportedOperationException("Las bicicletas no tienen placa");
+    public String getIdentificador() {
+        return codigoFicha;
+    }
+
+    @Override
+    public int getCupos() {
+        return 5;
+    }
+
+    @Override
+    public double calcularValorBase(long horas) {
+        return horas * 500;
     }
 
     public String getCodigoFicha() {
