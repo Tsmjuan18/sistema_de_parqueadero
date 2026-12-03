@@ -11,5 +11,6 @@ public class Registro {
     public LocalDateTime horaSalida;
     public double valor;
     public String medioPago;
+    public String referencia;
     public boolean activo;
 }
