@@ -1,14 +1,23 @@
 package parqueadero.app;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
+import parqueadero.caja.CierreCaja;
+import parqueadero.impresion.ConsolaTicketPrinter;
 import parqueadero.modelo.Bicicleta;
 import parqueadero.modelo.Carro;
 import parqueadero.modelo.Cliente;
 import parqueadero.modelo.ClienteMensualidad;
 import parqueadero.modelo.Moto;
-import parqueadero.impresion.ConsolaTicketPrinter;
 import parqueadero.notificacion.NotificadorCorreo;
+import parqueadero.pago.Efectivo;
+import parqueadero.pago.MedioPago;
+import parqueadero.pago.Nequi;
+import parqueadero.pago.Tarjeta;
+import parqueadero.reporte.ReporteMensual;
+import parqueadero.reporte.TipoVehiculo;
 import parqueadero.repositorio.RepositorioMemoria;
 import parqueadero.roles.Administrador;
 import parqueadero.roles.Taquillero;
@@ -19,7 +28,21 @@ public class Main {
     public static void main(String[] args) {
         RepositorioMemoria repositorio = new RepositorioMemoria();
         NotificadorCorreo notificador = new NotificadorCorreo();
-        ParqueaderoService servicio = new ParqueaderoService(repositorio, notificador, new ConsolaTicketPrinter());
+
+        List<MedioPago> medios = new ArrayList<>();
+        medios.add(new Efectivo());
+        medios.add(new Tarjeta());
+        medios.add(new Nequi());
+
+        List<TipoVehiculo> tipos = new ArrayList<>();
+        tipos.add(new TipoVehiculo("CARRO", "Carros"));
+        tipos.add(new TipoVehiculo("MOTO", "Motos"));
+        tipos.add(new TipoVehiculo("BICICLETA", "Bicicletas"));
+
+        CierreCaja cierreCaja = new CierreCaja(medios);
+        ReporteMensual reporteMensual = new ReporteMensual(repositorio, tipos);
+        ParqueaderoService servicio = new ParqueaderoService(repositorio, notificador, new ConsolaTicketPrinter(),
+                medios, cierreCaja, reporteMensual);
         Taquillero taquillero = new Taquillero("Pedro", servicio);
         Administrador administrador = new Administrador("Laura", servicio);
 

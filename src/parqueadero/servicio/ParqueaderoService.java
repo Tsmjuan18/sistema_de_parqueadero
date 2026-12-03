@@ -2,32 +2,44 @@ package parqueadero.servicio;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.Locale;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
+import parqueadero.caja.CierreCaja;
+import parqueadero.impresion.TicketPrinter;
 import parqueadero.modelo.Cliente;
 import parqueadero.modelo.Cobro;
 import parqueadero.modelo.Registro;
 import parqueadero.modelo.Vehiculo;
-import parqueadero.impresion.TicketPrinter;
 import parqueadero.notificacion.Notificador;
+import parqueadero.pago.MedioPago;
+import parqueadero.pago.ResultadoPago;
+import parqueadero.reporte.ReporteMensual;
 import parqueadero.repositorio.RepositorioRegistros;
+import parqueadero.util.FormatoMoneda;
 
 public class ParqueaderoService {
 
     private RepositorioRegistros repositorio;
     private Notificador notificador;
     private TicketPrinter ticketPrinter;
+    private Map<String, MedioPago> medios;
+    private CierreCaja cierreCaja;
+    private ReporteMensual reporteMensual;
 
-    public ParqueaderoService(RepositorioRegistros repositorio, Notificador notificador, TicketPrinter ticketPrinter) {
+    public ParqueaderoService(RepositorioRegistros repositorio, Notificador notificador, TicketPrinter ticketPrinter,
+            List<MedioPago> medios, CierreCaja cierreCaja, ReporteMensual reporteMensual) {
         this.repositorio = repositorio;
         this.notificador = notificador;
         this.ticketPrinter = ticketPrinter;
+        this.medios = new HashMap<>();
+        for (MedioPago medio : medios) {
+            this.medios.put(medio.getClave(), medio);
+        }
+        this.cierreCaja = cierreCaja;
+        this.reporteMensual = reporteMensual;
     }
-
-    private double totalEfectivo = 0;
-    private double totalTarjeta = 0;
-    private double totalNequi = 0;
-    private int consecutivoNequi = 1000;
 
     public void registrarEntrada(Vehiculo vehiculo, Cliente cliente, LocalDateTime hora) {
         String identificador = vehiculo.getIdentificador();
@@ -68,25 +80,15 @@ public class ParqueaderoService {
         Cobro cobro = registro.cliente.calcularCobro(valorBase);
         double valor = cobro.getMonto();
 
-        String referencia = "";
-        switch (medioPago) {
-            case "EFECTIVO":
-                totalEfectivo = totalEfectivo + valor;
-                break;
-            case "TARJETA":
-                valor = valor + (valor * 0.03);
-                totalTarjeta = totalTarjeta + valor;
-                break;
-            case "NEQUI":
-                consecutivoNequi++;
-                referencia = "NEQUI-" + consecutivoNequi;
-                totalNequi = totalNequi + valor;
-                break;
-            default:
-                System.out.println("Medio de pago no valido: " + medioPago);
-                System.out.println();
-                return;
+        MedioPago medio = medios.get(medioPago);
+        if (medio == null) {
+            System.out.println("Medio de pago no valido: " + medioPago);
+            System.out.println();
+            return;
         }
+        ResultadoPago resultado = medio.procesar(valor);
+        valor = resultado.getMonto();
+        String referencia = resultado.getReferencia();
 
         registro.cliente.registrarPago(valor);
 
@@ -100,7 +102,7 @@ public class ParqueaderoService {
         if (cobro.getDescripcion() != null) {
             valorTexto = cobro.getDescripcion();
         } else {
-            valorTexto = String.format(Locale.ROOT, "$%,.0f", valor).replace(',', '.');
+            valorTexto = FormatoMoneda.formatear(valor);
         }
         ticketPrinter.imprimirSalida(registro, horas, valorTexto);
 
@@ -112,49 +114,17 @@ public class ParqueaderoService {
     }
 
     public void cerrarCaja() {
-        double total = totalEfectivo + totalTarjeta + totalNequi;
-        System.out.println("======= CIERRE DE CAJA =======");
-        System.out.println("Efectivo: " + String.format(Locale.ROOT, "$%,.0f", totalEfectivo).replace(',', '.'));
-        System.out.println("Tarjeta:  " + String.format(Locale.ROOT, "$%,.0f", totalTarjeta).replace(',', '.'));
-        System.out.println("Nequi:    " + String.format(Locale.ROOT, "$%,.0f", totalNequi).replace(',', '.'));
-        System.out.println("Total:    " + String.format(Locale.ROOT, "$%,.0f", total).replace(',', '.'));
-        System.out.println("==============================");
-        System.out.println();
-        totalEfectivo = 0;
-        totalTarjeta = 0;
-        totalNequi = 0;
+        cierreCaja.imprimir();
     }
 
     public void generarReporteMensual() {
-        int carros = 0;
-        int motos = 0;
-        int bicicletas = 0;
-        double ingresos = 0;
-        for (Registro r : repositorio.listar()) {
-            if (r.tipo.equals("CARRO")) {
-                carros++;
-            } else if (r.tipo.equals("MOTO")) {
-                motos++;
-            } else if (r.tipo.equals("BICICLETA")) {
-                bicicletas++;
-            }
-            if (!r.activo) {
-                ingresos = ingresos + r.valor;
-            }
-        }
-        System.out.println("====== REPORTE MENSUAL =======");
-        System.out.println("Carros:     " + carros);
-        System.out.println("Motos:      " + motos);
-        System.out.println("Bicicletas: " + bicicletas);
-        System.out.println("Ingresos:   " + String.format(Locale.ROOT, "$%,.0f", ingresos).replace(',', '.'));
-        System.out.println("==============================");
-        System.out.println();
+        reporteMensual.imprimir();
     }
 
     public void enviarCorreoPromocional(String mensaje) {
-        for (Registro r : repositorio.listar()) {
-            if (r.cliente.getCorreo() != null) {
-                notificador.enviar(r.cliente.getCorreo(), "Promocion", mensaje);
+        for (Registro registro : repositorio.listar()) {
+            if (registro.cliente.getCorreo() != null) {
+                notificador.enviar(registro.cliente.getCorreo(), "Promocion", mensaje);
             }
         }
         System.out.println();
