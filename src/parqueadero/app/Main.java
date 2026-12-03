@@ -7,11 +7,13 @@ import java.util.List;
 import parqueadero.caja.CierreCaja;
 import parqueadero.impresion.ConsolaTicketPrinter;
 import parqueadero.modelo.Bicicleta;
+import parqueadero.modelo.Camioneta;
 import parqueadero.modelo.Carro;
 import parqueadero.modelo.Cliente;
 import parqueadero.modelo.ClienteMensualidad;
 import parqueadero.modelo.Moto;
 import parqueadero.notificacion.NotificadorCorreo;
+import parqueadero.pago.Daviplata;
 import parqueadero.pago.Efectivo;
 import parqueadero.pago.MedioPago;
 import parqueadero.pago.Nequi;
@@ -33,11 +35,13 @@ public class Main {
         medios.add(new Efectivo());
         medios.add(new Tarjeta());
         medios.add(new Nequi());
+        medios.add(new Daviplata());
 
         List<TipoVehiculo> tipos = new ArrayList<>();
         tipos.add(new TipoVehiculo("CARRO", "Carros"));
         tipos.add(new TipoVehiculo("MOTO", "Motos"));
         tipos.add(new TipoVehiculo("BICICLETA", "Bicicletas"));
+        tipos.add(new TipoVehiculo("CAMIONETA", "Camionetas"));
 
         CierreCaja cierreCaja = new CierreCaja(medios);
         ReporteMensual reporteMensual = new ReporteMensual(repositorio, tipos);
@@ -62,6 +66,9 @@ public class Main {
         taquillero.registrarSalida("B-07", LocalDateTime.of(2026, 11, 27, 12, 0), "TARJETA");
         taquillero.registrarSalida("DEF456", LocalDateTime.of(2026, 11, 27, 17, 0), "EFECTIVO");
         taquillero.registrarSalida("ZZZ000", LocalDateTime.of(2026, 11, 27, 17, 5), "EFECTIVO");
+
+        taquillero.registrarEntrada(new Camioneta("JKL321"), jorge, LocalDateTime.of(2026, 11, 27, 13, 0));
+        taquillero.registrarSalida("JKL321", LocalDateTime.of(2026, 11, 27, 15, 30), "DAVIPLATA");
 
         administrador.cerrarCaja();
         administrador.generarReporteMensual();
