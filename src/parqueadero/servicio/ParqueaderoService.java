@@ -10,16 +10,18 @@ import parqueadero.modelo.ClienteMensualidad;
 import parqueadero.modelo.Registro;
 import parqueadero.modelo.Vehiculo;
 import parqueadero.impresion.TicketPrinter;
-import parqueadero.notificacion.NotificadorCorreo;
-import parqueadero.repositorio.RepositorioMemoria;
+import parqueadero.notificacion.Notificador;
+import parqueadero.repositorio.RepositorioRegistros;
 
 public class ParqueaderoService {
 
-    private RepositorioMemoria repositorio = new RepositorioMemoria();
-    private NotificadorCorreo notificador = new NotificadorCorreo();
+    private RepositorioRegistros repositorio;
+    private Notificador notificador;
     private TicketPrinter ticketPrinter;
 
-    public ParqueaderoService(TicketPrinter ticketPrinter) {
+    public ParqueaderoService(RepositorioRegistros repositorio, Notificador notificador, TicketPrinter ticketPrinter) {
+        this.repositorio = repositorio;
+        this.notificador = notificador;
         this.ticketPrinter = ticketPrinter;
     }
 
