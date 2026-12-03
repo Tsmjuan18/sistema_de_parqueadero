@@ -7,7 +7,11 @@ public class ClienteMensualidad extends Cliente {
     }
 
     @Override
-    public void pagar(double valor) {
-        throw new UnsupportedOperationException("Los clientes con mensualidad no pagan por evento");
+    public Cobro calcularCobro(double valorBase) {
+        return new Cobro(0, "Mensualidad");
+    }
+
+    @Override
+    public void registrarPago(double valor) {
     }
 }

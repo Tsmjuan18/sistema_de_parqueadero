@@ -13,7 +13,15 @@ public class Cliente {
         this.estudiante = estudiante;
     }
 
-    public void pagar(double valor) {
+    public Cobro calcularCobro(double valorBase) {
+        double valor = valorBase;
+        if (estudiante) {
+            valor = valor - (valor * 0.10);
+        }
+        return new Cobro(valor, null);
+    }
+
+    public void registrarPago(double valor) {
         totalPagado = totalPagado + valor;
     }
 

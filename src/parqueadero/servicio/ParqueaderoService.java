@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 import java.util.Locale;
 
 import parqueadero.modelo.Cliente;
-import parqueadero.modelo.ClienteMensualidad;
+import parqueadero.modelo.Cobro;
 import parqueadero.modelo.Registro;
 import parqueadero.modelo.Vehiculo;
 import parqueadero.impresion.TicketPrinter;
@@ -64,15 +64,9 @@ public class ParqueaderoService {
             horas = horas + 1;
         }
 
-        double valor = registro.vehiculo.calcularValorBase(horas);
-
-        if (registro.cliente.isEstudiante()) {
-            valor = valor - (valor * 0.10);
-        }
-
-        if (registro.cliente instanceof ClienteMensualidad) {
-            valor = 0;
-        }
+        double valorBase = registro.vehiculo.calcularValorBase(horas);
+        Cobro cobro = registro.cliente.calcularCobro(valorBase);
+        double valor = cobro.getMonto();
 
         String referencia = "";
         switch (medioPago) {
@@ -94,9 +88,7 @@ public class ParqueaderoService {
                 return;
         }
 
-        if (!(registro.cliente instanceof ClienteMensualidad)) {
-            registro.cliente.pagar(valor);
-        }
+        registro.cliente.registrarPago(valor);
 
         registro.horaSalida = hora;
         registro.valor = valor;
@@ -105,8 +97,8 @@ public class ParqueaderoService {
         registro.activo = false;
 
         String valorTexto;
-        if (registro.cliente instanceof ClienteMensualidad) {
-            valorTexto = "Mensualidad";
+        if (cobro.getDescripcion() != null) {
+            valorTexto = cobro.getDescripcion();
         } else {
             valorTexto = String.format(Locale.ROOT, "$%,.0f", valor).replace(',', '.');
         }
